@@ -1,6 +1,7 @@
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {mkdirSync}=require('node:fs');
+const {DatabaseSync}=require('node:sqlite');
 const path=require('node:path');
 const {fixture}=require('./fixture.cjs');
 const {rentalApplication,pdf}=require('./rental-fixtures.cjs');
@@ -39,7 +40,25 @@ const contrast=require('./contrast-audit.cjs');
   const scoped=await page.evaluate(async()=>fetch('/api/properties').then(r=>r.json()));assert.deepEqual(scoped.properties.map(p=>p.id),[property.id]);
   await page.waitForFunction(()=>getComputedStyle(document.getElementById('toast')).display==='none');
   await page.screenshot({path:path.join(directory,'tenant-dashboard-desktop.png'),animations:'disabled'});
+  await page.locator('#tenant-application-panel [data-view-submitted-application]').click();
+  await page.getByRole('heading',{name:'Submitted rental application.'}).waitFor();
+  assert.match(await page.locator('.tenant-submitted-copy').innerText(),/Taylor Morgan/);
+  assert.match(await page.locator('.tenant-submitted-copy').innerText(),/Example Employer/);
+  assert.match(await page.locator('.tenant-submitted-copy').innerText(),/\$4,500\.25/);
+  assert.equal(await page.locator('#modal-content input,#modal-content select,#modal-content textarea,[data-review-application]:visible').count(),0,'Submitted answers are read-only');
+  assert.doesNotMatch(await page.locator('.tenant-submitted-copy').innerText(),/PRIVATE INTERNAL|Another Applicant/);
+  await page.screenshot({path:path.join(directory,'tenant-submitted-application-desktop.png'),animations:'disabled'});
+  for(const width of [1440,900,390,320])for(const theme of ['light','dark']){
+   await page.setViewportSize({width,height:1000});await page.evaluate(theme=>PortalAppearance.update({theme}),theme);
+   assert.equal(await page.locator('#modal').evaluate(el=>el.scrollWidth<=el.clientWidth),true,'Submitted form fits '+width);
+   assert.equal(await page.evaluate(()=>{const close=document.getElementById('close-modal').getBoundingClientRect(),label=document.querySelector('.tenant-submitted-copy>.eyebrow'),range=document.createRange();range.selectNodeContents(label);return [...range.getClientRects()].every(rect=>rect.right<=close.left||rect.left>=close.right||rect.bottom<=close.top||rect.top>=close.bottom);}),true,'The complete reference stays clear of Close');
+   assert.deepEqual((await page.evaluate(contrast)).filter(issue=>!issue.photo),[],'Submitted form is readable at '+width+' / '+theme);
+  }
+  await page.setViewportSize({width:390,height:1000});await page.evaluate(()=>PortalAppearance.update({theme:'light'}));
+  await page.screenshot({path:path.join(directory,'tenant-submitted-application-mobile.png'),animations:'disabled'});
+  await page.getByRole('button',{name:'Done',exact:false}).click();await page.locator('#modal').waitFor({state:'hidden'});
   await page.locator('[data-open-tenant-application]').click();await page.locator('#my-applications-body .tenant-status-history').waitFor();
+  await page.locator('#my-applications-body [data-view-submitted-application]').click();await page.getByRole('heading',{name:'Submitted rental application.'}).waitFor();await page.locator('#close-modal').click();
   await page.locator('.tenant-status-history summary').click();await page.screenshot({path:path.join(directory,'tenant-application-details.png'),fullPage:true,animations:'disabled'});
   for(const width of [320,390,768,900,1440]){
    await page.setViewportSize({width,height:1000});
@@ -66,7 +85,13 @@ const contrast=require('./contrast-audit.cjs');
   await staff.locator('#service-form [name=currentPassword]').fill(app.credentials.password);await staff.locator('#service-form [name=confirmSend]').check();
   await staff.locator('#service-form [type=submit]').click();await staff.locator('#service-form-error').filter({hasText:'An account already exists'}).waitFor();
   const history=await (await fetch(app.base+'/api/email-history?kind=applicant-registration',{headers:{Cookie:admin}})).json();assert.equal(history.total,0,'Browser tests never send live email');
+  const db=new DatabaseSync(app.databasePath),original=JSON.parse(db.prepare('SELECT details FROM applications WHERE id=?').get(application.id).details);
+  db.prepare('UPDATE applications SET details=? WHERE id=?').run(JSON.stringify({...original,currentAddress:'100 Test Avenue <img src=x onerror="window.applicationInjected=true">'}),application.id);
+  await page.locator('#my-applications-body [data-view-submitted-application]').click();await page.getByRole('heading',{name:'Submitted rental application.'}).waitFor();
+  assert.equal(await page.locator('.tenant-submitted-copy img,.tenant-submitted-copy script').count(),0);assert.match(await page.locator('.tenant-submitted-copy').innerText(),/<img src=x/);assert.equal(await page.evaluate(()=>window.applicationInjected),undefined);await page.locator('#close-modal').click();
+  db.prepare('UPDATE applications SET form_version=1,details=? WHERE id=?').run('{}',application.id);db.close();
+  await page.locator('#my-applications-body [data-view-submitted-application]').click();await page.getByText('This earlier form did not record all of the fields used in the current application.').waitFor();assert.doesNotMatch(await page.locator('.tenant-submitted-copy').innerText(),/NaN|undefined|\$0/);await page.locator('#close-modal').click();
   assert.deepEqual(errors,[]);
-  console.log('PASS: registration, private receipt connection, own-property dashboard, status progress, staff updates, requested uploads, and light/dark layouts at five widths. Preview images: '+directory);
+  console.log('PASS: registration, receipt ownership, private submitted answers from both dashboard views, read-only and escaped legacy forms, status progress, requested uploads, and day/night layouts and contrast. Preview images: '+directory);
  }finally{await browser?.close();await app.cleanup();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

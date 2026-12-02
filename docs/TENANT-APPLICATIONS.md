@@ -6,6 +6,8 @@ Property inventory in the tenant portal includes only properties on those proven
 
 The application tracker shows current status, dated status changes, and applicant-facing document requests. It excludes financial answers, supporting document contents, staff notes, and staff identities. Decision and Pending remain separate labels. Visible progress refreshes every minute and when the page becomes visible. Unchanged responses preserve open details and receipt input.
 
+**View submitted application** is available on each application in Dashboard and My applications. It opens a read-only copy of that tenant's saved answers, including personal details, employment, rental history, additional questions, and their message. The detail endpoint applies the same ownership checks as private application tracking, returns an explicit set of form fields, and disables response caching. Supporting document categories and upload dates are listed; file contents, staff notes, private review data, and other applicants' answers are excluded. Earlier forms show missing fields as unrecorded rather than inventing answers. Viewing the copy does not modify the submission.
+
 ## Registration invitations
 
 Agents and administrators can select **Invite applicant to register** in application review or an applicant lease's progress dialog. The form shows the actual applicant name/email, requires the sender's current password and explicit send confirmation, and queues one transactional invitation. It does not create an account, assign a property, change a password, or replace a private lease link.

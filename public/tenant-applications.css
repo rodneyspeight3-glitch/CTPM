@@ -1,4 +1,16 @@
 /* The tenant's application is the focus, with the portal's existing display preferences. */
+.tenant-application-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:20px}
+body .tenant-submitted-copy{color:var(--ink)}
+body .tenant-submitted-copy>.eyebrow{display:block;color:var(--green);background:transparent;padding-right:44px;white-space:normal;overflow-wrap:anywhere}
+.tenant-submitted-intro{font-size:13px;color:var(--muted);margin:15px 0;line-height:1.8}
+.tenant-submitted-address{display:grid;gap:5px;background:var(--accent-soft);border:1px solid var(--line);border-radius:10px;padding:16px;margin:18px 0;overflow-wrap:anywhere}
+.tenant-submitted-address strong{font-size:14px}.tenant-submitted-address span{font-size:11px;color:var(--muted)}
+.tenant-submitted-section{border-top:1px solid var(--line);padding-top:20px;margin-top:24px}.tenant-submitted-section h3{font-size:16px;margin:0 0 16px}
+.tenant-submitted-facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 24px;margin:0}
+.tenant-submitted-facts>div{min-width:0}.tenant-submitted-facts dt{font-size:11px;color:var(--muted);line-height:1.8;margin-bottom:5px}.tenant-submitted-facts dd{font-size:13px;line-height:1.8;margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.tenant-submitted-documents{list-style:none;padding:0;margin:12px 0}.tenant-submitted-documents li{display:grid;gap:5px;border-bottom:1px solid var(--line);padding:12px 0;overflow-wrap:anywhere}.tenant-submitted-documents strong{font-size:12px}.tenant-submitted-documents span{color:var(--muted);font-size:11px}
+.tenant-submitted-footer{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}.tenant-submitted-footer p{flex:1;min-width:190px}.tenant-submitted-footer .button{margin-top:0}
+@media(max-width:600px){.tenant-submitted-facts{grid-template-columns:1fr;gap:16px}.tenant-application-actions .button{width:100%;font-size:11px}.tenant-submitted-footer .button{width:100%}}
 body[data-tenant-application-space] #overview>.hero{display:none}
 body[data-tenant-application-space][data-tenant-has-lease=false] #overview>.dashboard-stats,body[data-tenant-application-space][data-tenant-has-lease=false] #overview>.attention-panel{display:none}
 body[data-tenant-application-space] #my-home-panel:has(h3){display:none}
